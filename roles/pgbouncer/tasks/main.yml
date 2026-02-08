@@ -1,0 +1,31 @@
+- name: Install PgBouncer
+  ansible.builtin.apt:
+    name: pgbouncer
+    state: present
+
+- name: Render PgBouncer config
+  ansible.builtin.template:
+    src: pgbouncer.ini.j2
+    dest: /etc/pgbouncer/pgbouncer.ini
+    owner: postgres
+    group: postgres
+    mode: "0644"
+  notify: Restart pgbouncer
+
+- name: Render PgBouncer userlist
+  ansible.builtin.template:
+    src: userlist.txt.j2
+    dest: /etc/pgbouncer/userlist.txt
+    owner: postgres
+    group: postgres
+    mode: "0600"
+  notify: Restart pgbouncer
+
+- name: Apply PgBouncer config immediately
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable PgBouncer
+  ansible.builtin.systemd:
+    name: pgbouncer
+    enabled: true
+    state: started

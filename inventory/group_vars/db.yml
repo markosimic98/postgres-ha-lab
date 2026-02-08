@@ -1,0 +1,15 @@
+etcd_cluster:
+  - name: db1
+    ip: 192.168.56.11
+  - name: db2
+    ip: 192.168.56.12
+  - name: db3
+    ip: 192.168.56.13
+
+patroni_cluster_nodes:
+  - name: db1
+    ip: 192.168.56.11
+  - name: db2
+    ip: 192.168.56.12
+  - name: db3
+    ip: 192.168.56.13

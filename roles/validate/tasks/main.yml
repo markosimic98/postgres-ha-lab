@@ -1,0 +1,55 @@
+- name: Wait for Patroni REST API
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ patroni_rest_port }}"
+    timeout: 30
+
+- name: Check Patroni health endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ patroni_rest_port }}/health"
+    return_content: false
+  register: patroni_health
+  retries: 5
+  delay: 2
+  until: patroni_health.status == 200
+
+- name: Check Patroni primary endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ patroni_rest_port }}/primary"
+    return_content: false
+  register: patroni_primary
+  failed_when: false
+
+- name: Check Patroni replica endpoint
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ patroni_rest_port }}/replica"
+    return_content: false
+  register: patroni_replica
+  failed_when: false
+
+- name: Ensure HAProxy primary port is listening
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: 5000
+    timeout: 15
+
+- name: Ensure HAProxy replica port is listening
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: 5001
+    timeout: 15
+
+- name: Ensure PgBouncer port is listening
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ pgbouncer_port }}"
+    timeout: 15
+
+- name: Check VIP assigned on this node
+  ansible.builtin.command: ip -4 addr show dev {{ vip_interface }}
+  register: vip_addr
+  changed_when: false
+
+- name: Set VIP presence fact
+  ansible.builtin.set_fact:
+    vip_present: "{{ vip_address in vip_addr.stdout }}"

@@ -1,0 +1,28 @@
+- name: Install Keepalived
+  ansible.builtin.apt:
+    name: keepalived
+    state: present
+
+- name: Install HAProxy check script
+  ansible.builtin.template:
+    src: check_haproxy.sh.j2
+    dest: /etc/keepalived/check_haproxy.sh
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart keepalived
+
+- name: Render Keepalived config
+  ansible.builtin.template:
+    src: keepalived.conf.j2
+    dest: /etc/keepalived/keepalived.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart keepalived
+
+- name: Enable Keepalived
+  ansible.builtin.systemd:
+    name: keepalived
+    enabled: true
+    state: started

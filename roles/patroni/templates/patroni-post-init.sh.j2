@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PGPASSWORD="{{ patroni_superuser_password }}" psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U {{ patroni_superuser }} <<EOF
+DO \$\$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{{ app_user }}') THEN
+    CREATE ROLE {{ app_user }} LOGIN PASSWORD '{{ app_password }}';
+  END IF;
+END
+\$\$;
+
+SELECT format('CREATE DATABASE %I OWNER %I', '{{ app_db }}', '{{ app_user }}')
+WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = '{{ app_db }}')
+\gexec
+EOF

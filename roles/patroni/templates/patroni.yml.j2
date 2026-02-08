@@ -1,0 +1,59 @@
+scope: {{ cluster_name }}
+namespace: /service/
+name: {{ inventory_hostname }}
+
+restapi:
+  listen: 0.0.0.0:{{ patroni_rest_port }}
+  connect_address: {{ ansible_host }}:{{ patroni_rest_port }}
+
+etcd3:
+  hosts: >-
+    {% for node in etcd_cluster -%}
+    {{ node.ip }}:{{ etcd_client_port }}{% if not loop.last %},{% endif %}
+    {%- endfor %}
+
+bootstrap:
+  dcs:
+    ttl: 30
+    loop_wait: 10
+    retry_timeout: 10
+    maximum_lag_on_failover: 1048576
+    postgresql:
+      use_pg_rewind: true
+      use_slots: true
+      parameters:
+        wal_level: replica
+        hot_standby: "on"
+        wal_keep_size: 128MB
+        max_wal_senders: 10
+        max_replication_slots: 10
+  initdb:
+    - encoding: UTF8
+    - locale: en_US.UTF-8
+    - data-checksums
+  users:
+    {{ app_user }}:
+      password: {{ app_password }}
+      options:
+        - createdb
+  post_init: /usr/local/bin/patroni-post-init.sh
+
+postgresql:
+  listen: 0.0.0.0:{{ postgresql_port }}
+  connect_address: {{ ansible_host }}:{{ postgresql_port }}
+  data_dir: {{ postgresql_data_dir }}
+  bin_dir: {{ postgresql_bin_dir }}
+  authentication:
+    superuser:
+      username: {{ patroni_superuser }}
+      password: {{ patroni_superuser_password }}
+    replication:
+      username: {{ patroni_replication_user }}
+      password: {{ patroni_replication_password }}
+  parameters:
+    shared_buffers: 256MB
+    max_connections: 200
+  pg_hba:
+    - host all all 0.0.0.0/0 md5
+    - host replication {{ patroni_replication_user }} 0.0.0.0/0 md5
+    - host all {{ app_user }} 0.0.0.0/0 md5

@@ -1,0 +1,23 @@
+- name: Install watchdog
+  ansible.builtin.apt:
+    name: watchdog
+    state: present
+
+- name: Configure watchdog
+  ansible.builtin.copy:
+    dest: /etc/watchdog.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      interval = 10
+      max-load-1 = 24
+      max-load-5 = 18
+      max-load-15 = 12
+  notify: Restart watchdog
+
+- name: Enable watchdog
+  ansible.builtin.systemd:
+    name: watchdog
+    enabled: true
+    state: started

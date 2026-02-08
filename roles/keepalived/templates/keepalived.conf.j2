@@ -1,0 +1,31 @@
+global_defs {
+  enable_script_security
+}
+
+vrrp_script chk_haproxy {
+  script "/etc/keepalived/check_haproxy.sh"
+  script_user root
+  interval 2
+  weight 10
+}
+
+vrrp_instance VI_1 {
+  state BACKUP
+  interface {{ vip_interface }}
+  virtual_router_id {{ keepalived_virtual_router_id }}
+  priority {{ keepalived_priority | default(100) }}
+  advert_int 1
+
+  authentication {
+    auth_type PASS
+    auth_pass {{ keepalived_auth_pass }}
+  }
+
+  virtual_ipaddress {
+    {{ vip_address }}
+  }
+
+  track_script {
+    chk_haproxy
+  }
+}

@@ -1,0 +1,62 @@
+- name: Install etcd
+  ansible.builtin.apt:
+    name: etcd
+    state: present
+
+- name: Create etcd config directory
+  ansible.builtin.file:
+    path: /etc/etcd
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Ensure etcd data directory exists
+  ansible.builtin.file:
+    path: /var/lib/etcd
+    state: directory
+    owner: etcd
+    group: etcd
+    mode: "0700"
+
+- name: Render etcd config
+  ansible.builtin.template:
+    src: etcd.yml.j2
+    dest: /etc/etcd/etcd.yml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart etcd
+
+- name: Create etcd systemd override directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/etcd.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install etcd systemd override
+  ansible.builtin.template:
+    src: etcd-override.conf.j2
+    dest: /etc/systemd/system/etcd.service.d/override.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart etcd
+
+- name: Install custom etcd systemd unit
+  ansible.builtin.template:
+    src: etcd.service.j2
+    dest: /etc/systemd/system/etcd.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart etcd
+
+- name: Enable etcd
+  ansible.builtin.systemd:
+    name: etcd
+    enabled: true
+    daemon_reload: true
+    state: started

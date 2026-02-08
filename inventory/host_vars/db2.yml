@@ -1,0 +1,2 @@
+ansible_ssh_private_key_file: /home/marko/postgresql-ha-lab/.vagrant/machines/db2/virtualbox/private_key
+keepalived_priority: 140

@@ -1,0 +1,26 @@
+cluster_name: percona-ha-lab
+
+vip_address: 192.168.56.100
+vip_interface: enp0s8
+keepalived_virtual_router_id: 51
+keepalived_auth_pass: pgvrrp01
+
+etcd_client_port: 2379
+etcd_peer_port: 2380
+
+patroni_rest_port: 8008
+postgresql_port: 5432
+pgbouncer_port: 6432
+
+postgresql_version: 16
+postgresql_bin_dir: /usr/lib/postgresql/16/bin
+postgresql_data_dir: /var/lib/postgresql/16/patroni
+
+patroni_superuser: postgres
+patroni_superuser_password: postgres
+patroni_replication_user: replicator
+patroni_replication_password: replicator
+
+app_db: app
+app_user: app
+app_password: app

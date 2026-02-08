@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+timeout 2 bash -c "</dev/tcp/127.0.0.1/5000" >/dev/null 2>&1

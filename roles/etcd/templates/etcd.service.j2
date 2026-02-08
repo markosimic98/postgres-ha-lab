@@ -1,0 +1,14 @@
+[Unit]
+Description=etcd key-value store
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=etcd
+Type=notify
+ExecStart=/usr/bin/etcd --config-file /etc/etcd/etcd.yml
+Restart=on-failure
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

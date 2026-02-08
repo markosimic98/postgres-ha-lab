@@ -1,0 +1,47 @@
+- name: Validate PostgreSQL HA lab
+  hosts: db
+  become: true
+  roles:
+    - validate
+  post_tasks:
+    - name: Check VIP on each host
+      ansible.builtin.command: ip -4 addr show dev {{ vip_interface }}
+      register: vip_checks
+      changed_when: false
+      delegate_to: "{{ item }}"
+      loop: "{{ groups['db'] }}"
+      run_once: true
+
+    - name: Count VIP ownership
+      ansible.builtin.set_fact:
+        vip_owners: "{{ (vip_checks.results | selectattr('stdout', 'search', vip_address) | list | length) | int }}"
+        vip_owner_hosts: "{{ vip_checks.results | selectattr('stdout', 'search', vip_address) | map(attribute='item') | list }}"
+      run_once: true
+      delegate_to: localhost
+
+    - name: Check Patroni primary on each host
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ patroni_rest_port }}/primary"
+        return_content: false
+      register: primary_checks
+      failed_when: false
+      delegate_to: "{{ item }}"
+      loop: "{{ groups['db'] }}"
+      run_once: true
+
+    - name: Count Patroni primaries
+      ansible.builtin.set_fact:
+        primary_owners: "{{ (primary_checks.results | selectattr('status', 'equalto', 200) | list | length) | int }}"
+        primary_owner_hosts: "{{ primary_checks.results | selectattr('status', 'equalto', 200) | map(attribute='item') | list }}"
+      run_once: true
+      delegate_to: localhost
+
+    - name: Assert single VIP owner and single primary
+      ansible.builtin.assert:
+        that:
+          - vip_owners | int == 1
+          - primary_owners | int == 1
+        fail_msg: "Validation failed: expected 1 VIP owner and 1 primary"
+        success_msg: "Validation passed: single VIP owner and single primary"
+      run_once: true
+      delegate_to: localhost

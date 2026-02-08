@@ -1,0 +1,35 @@
+global
+  log /dev/log local0
+  maxconn 2048
+
+defaults
+  log global
+  mode tcp
+  option tcplog
+  timeout connect 5s
+  timeout client  1m
+  timeout server  1m
+
+listen stats
+  bind *:7000
+  mode http
+  stats enable
+  stats uri /
+
+listen pg_primary
+  bind *:5000
+  option httpchk GET /primary
+  http-check expect status 200
+  default-server inter 3s fall 3 rise 2 on-marked-down shutdown-sessions
+{% for node in patroni_cluster_nodes %}
+  server {{ node.name }} {{ node.ip }}:{{ postgresql_port }} check port {{ patroni_rest_port }}
+{% endfor %}
+
+listen pg_replicas
+  bind *:5001
+  option httpchk GET /replica
+  http-check expect status 200
+  default-server inter 3s fall 3 rise 2 on-marked-down shutdown-sessions
+{% for node in patroni_cluster_nodes %}
+  server {{ node.name }} {{ node.ip }}:{{ postgresql_port }} check port {{ patroni_rest_port }}
+{% endfor %}

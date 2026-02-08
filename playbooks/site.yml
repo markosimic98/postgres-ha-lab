@@ -1,0 +1,12 @@
+- name: PostgreSQL HA lab
+  hosts: db
+  become: true
+  roles:
+    - common
+    - etcd
+    - postgres
+    - patroni
+    - haproxy
+    - pgbouncer
+    - keepalived
+    - watchdog
